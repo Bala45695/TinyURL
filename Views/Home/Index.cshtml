@@ -1,0 +1,238 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tiny URL</title>
+    <link rel="stylesheet" href="./css/styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">Tiny URL</h1>
+
+        <!-- Display Messages -->
+        <div class="alert alert-error" style="display: none;">
+            Error message would appear here
+        </div>
+
+        <div class="alert alert-success" style="display: none;">
+            Success message would appear here
+        </div>
+
+        <!-- URL Generation Form -->
+        <div class="url-form">
+            <form id="urlForm">
+                <div class="input-group">
+                    <input type="url" class="url-input" placeholder="Enter URL to shorten" required>
+                    <div class="checkbox-group">
+                        <input type="checkbox" class="checkbox" id="isPrivate">
+                        <label for="isPrivate">IsPrivate</label>
+                    </div>
+                </div>
+                <button type="submit" class="generate-btn">Generate</button>
+            </form>
+        </div>
+
+        <!-- Success message area -->
+        <div class="success-message" id="successMessage" style="display: none;">
+            <div class="short-url-result">
+                <span class="label">Short URL:</span>
+                <a href="#" class="generated-url" target="_blank" id="generatedUrl"></a>
+                <button type="button" class="copy-btn" onclick="copyToClipboard()">Copy</button>
+            </div>
+        </div>
+
+        <div class="public-urls-section">
+            <h2 class="section-title">Public URLs</h2>
+
+            <!-- Search Form -->
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="Search URLs..." id="searchInput">
+            </div>
+
+            <div class="url-list" id="urlList">
+                <!-- Sample URL items -->
+                <div class="url-item">
+                    <div class="url-row">
+                        <div class="url-info">
+                            <a href="https://tiny-url-demo.azurewebsites.net/S56760" class="short-url" target="_blank">https://tiny-url-demo.azurewebsites.net/S56760</a>
+                            <div class="original-url">https://stackoverflow.com</div>
+                        </div>
+                        <div class="url-actions">
+                            <button type="button" class="copy-btn" onclick="copyToClipboard('https://tiny-url-demo.azurewebsites.net/S56760')">Copy</button>
+                            <span class="clicks">41 clicks</span>
+                            <button type="button" class="delete-btn" onclick="deleteUrl('S56760')">Delete</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="url-item">
+                    <div class="url-row">
+                        <div class="url-info">
+                            <a href="https://tiny-url-demo.azurewebsites.net/c69235" class="short-url" target="_blank">https://tiny-url-demo.azurewebsites.net/c69235</a>
+                            <div class="original-url">https://trumpf.com</div>
+                        </div>
+                        <div class="url-actions">
+                            <button type="button" class="copy-btn" onclick="copyToClipboard('https://tiny-url-demo.azurewebsites.net/c69235')">Copy</button>
+                            <span class="clicks">20 clicks</span>
+                            <button type="button" class="delete-btn" onclick="deleteUrl('c69235')">Delete</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="url-item">
+                    <div class="url-row">
+                        <div class="url-info">
+                            <a href="https://tiny-url-demo.azurewebsites.net/66507c" class="short-url" target="_blank">https://tiny-url-demo.azurewebsites.net/66507c</a>
+                            <div class="original-url">https://www.facebook.com</div>
+                        </div>
+                        <div class="url-actions">
+                            <button type="button" class="copy-btn" onclick="copyToClipboard('https://tiny-url-demo.azurewebsites.net/66507c')">Copy</button>
+                            <span class="clicks">6 clicks</span>
+                            <button type="button" class="delete-btn" onclick="deleteUrl('66507c')">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Form submission
+        document.getElementById('urlForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const urlInput = this.querySelector('.url-input');
+            const isPrivate = this.querySelector('#isPrivate').checked;
+
+            if (!urlInput.value) {
+                showAlert('Please enter a URL', 'error');
+                return;
+            }
+
+            // Here you would call your API
+            try {
+                // Simulate API call for demo
+                const response = await fetch('/api/urls', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        originalUrl: urlInput.value,
+                        isPrivate: isPrivate
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    showSuccessUrl(result.shortUrl);
+                    urlInput.value = '';
+                    this.querySelector('#isPrivate').checked = false;
+                } else {
+                    showAlert('Failed to create short URL', 'error');
+                }
+            } catch (error) {
+                // For demo purposes, show a mock success
+                const mockShortUrl = `https://localhost:7001/${Math.random().toString(36).substr(2, 6)}`;
+                showSuccessUrl(mockShortUrl);
+                urlInput.value = '';
+                this.querySelector('#isPrivate').checked = false;
+            }
+        });
+
+        // Show success URL
+        function showSuccessUrl(url) {
+            const successMessage = document.getElementById('successMessage');
+            const generatedUrl = document.getElementById('generatedUrl');
+
+            generatedUrl.href = url;
+            generatedUrl.textContent = url;
+            successMessage.style.display = 'block';
+
+            // Scroll to success message
+            successMessage.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Show alert messages
+        function showAlert(message, type) {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => alert.style.display = 'none');
+
+            const alertClass = type === 'error' ? '.alert-error' : '.alert-success';
+            const alert = document.querySelector(alertClass);
+            alert.textContent = message;
+            alert.style.display = 'block';
+
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 5000);
+        }
+
+        // Copy to clipboard functionality
+        function copyToClipboard(text) {
+            if (!text) {
+                text = document.getElementById('generatedUrl').textContent;
+            }
+
+            navigator.clipboard.writeText(text).then(function () {
+                const button = event.target;
+                const originalText = button.textContent;
+
+                button.textContent = 'Copied!';
+                button.style.background = '#28a745';
+
+                setTimeout(function () {
+                    button.textContent = originalText;
+                    button.style.background = '';
+                }, 2000);
+            }).catch(function () {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                setTimeout(function () {
+                    button.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Delete URL function
+        function deleteUrl(urlId) {
+            if (confirm('Are you sure you want to delete this URL?')) {
+                // Here you would call your delete API
+                console.log('Delete URL:', urlId);
+                showAlert('URL deleted successfully', 'success');
+
+                // Remove the item from the list for demo
+                event.target.closest('.url-item').remove();
+            }
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function () {
+            const searchTerm = this.value.toLowerCase();
+            const urlItems = document.querySelectorAll('.url-item');
+
+            urlItems.forEach(item => {
+                const shortUrl = item.querySelector('.short-url').textContent.toLowerCase();
+                const originalUrl = item.querySelector('.original-url').textContent.toLowerCase();
+
+                if (shortUrl.includes(searchTerm) || originalUrl.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
